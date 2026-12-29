@@ -245,3 +245,48 @@ function regroup(f, b, dt, gap) {
     slideTo(f, mix(f.u, x, d), mix(f.v, z, d))
   }
 }
+
+
+// Screen-space controls and greeting clicks must agree with the camera depth buffer.
+const sight = new T.Raycaster()
+function coveredView(point, ignore) {
+  const eye = cam.position
+  const toward = point.clone().sub(eye)
+  const distance = toward.length()
+  if (!distance) return false
+  sight.set(eye, toward.normalize())
+  sight.far = distance - .03
+  for (const o of walls) {
+    if (o.kind !== 'house') continue
+    // Clip a ray segment against the walls and two sloping planes of the gable.
+    const x = (eye.x - o.x) * o.c - (eye.z - o.z) * o.s
+    const z = (eye.x - o.x) * o.s + (eye.z - o.z) * o.c
+    const dx = toward.x * o.c - toward.z * o.s
+    const dz = toward.x * o.s + toward.z * o.c
+    let lo = 0, hi = sight.far
+    function clip(d, v) {
+      if (abs(v) < .000001) return d >= 0
+      if (v > 0) hi = min(hi, d / v)
+      else lo = max(lo, d / v)
+      return hi > lo
+    }
+    if (clip(2.98 - x, dx) && clip(2.98 + x, -dx) &&
+        clip(2.19 - z, dz) && clip(2.19 + z, -dz) &&
+        clip(6.06 - eye.y - .704 * x, toward.y + .704 * dx) &&
+        clip(6.06 - eye.y + .704 * x, toward.y - .704 * dx)) return true
+  }
+  for (const p of exhibits) {
+    if (p !== ignore && p.p.visible && sight.intersectObject(p.art, false).length) return true
+  }
+  return false
+}
+
+function visibleDogAt(x, y) {
+  const i = findDog(x, y)
+  if (atHome || i < 0) return i
+  sight.setFromCamera({x: x * 2 / innerWidth - 1, y: 1 - y * 2 / innerHeight}, cam)
+  sight.far = Infinity
+  const hit = sight.intersectObject(friends[i].plane, false)[0]
+  if (!hit || coveredView(hit.point)) return -1
+  return i
+}

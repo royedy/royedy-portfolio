@@ -1,27 +1,27 @@
 // Day, night, flurries and showers form the first cycle. After that no two neighbours repeat.
 const forecast = [{
   name: '햇살',
-  sky: '#fffaff',
-  ground: '#ffdbc4',
-  sun: '#fff5dd',
-  rim: '#ffe8ba',
-  h: 1.63,
-  key: 2.04,
-  back: .98,
+  sky: '#a7caff',
+  ground: '#ffad98',
+  sun: '#fff1cd',
+  rim: '#ffdb85',
+  h: 1.17,
+  key: 2.98,
+  back: .74,
   fog: '#c4edff',
   snow: 0,
   rain: 0,
   night: 0
 }, {
   name: '달밤',
-  sky: '#7693ff',
-  ground: '#936ab2',
-  sun: '#799dff',
-  rim: '#c175ff',
+  sky: '#6579ee',
+  ground: '#a458c7',
+  sun: '#85b8ff',
+  rim: '#fb75dc',
   h: .862,
-  key: 1.21,
-  back: .8,
-  fog: '#514d9a',
+  key: 1.64,
+  back: 1.23,
+  fog: '#5742ad',
   snow: 0,
   rain: 0,
   night: 1
@@ -34,7 +34,7 @@ const forecast = [{
   h: 1.58,
   key: 1.43,
   back: .85,
-  fog: '#d2ebf9',
+  fog: '#9ccef9',
   snow: 1,
   rain: 0,
   night: 0
@@ -47,12 +47,12 @@ const forecast = [{
   h: 1.34,
   key: 1.4,
   back: .99,
-  fog: '#7b9cd1',
+  fog: '#6487c7',
   snow: 0,
   rain: 1,
   night: 0
 }]
-let skyIndex = 0,
+let skyFast = false, skyIndex = 0,
   skyRound = 0,
   skyTimer = 0,
   skyPhase = 1,
@@ -82,6 +82,7 @@ function advanceSky(manual = false) {
   if (skyRound < 4 || manual) skyIndex = (skyIndex + 1) % 4
   else skyIndex = (skyIndex + 1 + Math.floor(Math.random() * 3)) % 4
   skyPhase = skyTimer = 0;
+  skyFast = manual;
   skyLabel()
   if (manual) $('weather').blur()
 }
@@ -117,24 +118,27 @@ function particles(type, n) {
   }))
   mist.frustumCulled = false;
   mist.renderOrder = 9;
-  objects.add(mist)
+  scene.add(mist)
   return intensity => {
     mist.visible = intensity > .025;
     if (!mist.visible) return
     mist.material.opacity = intensity * (rain ? .73 : .957)
-    const span = min(63, max(26, cam.userData.span * (viewport + .62))),
+    const span = atHome ? clamp(viewport * 12, 21, 42) : min(63, max(26, (cam.userData.span || 20) * (viewport + .62))),
+      ox = atHome ? 0 : cx, oz = atHome ? RADIUS - 3 : cz,
       a = time * (reduced ? .11 : 1)
     for (let j = 0; j < n; j++) {
       const [u, v, w, s] = seeds[j], i = j * (rain ? 6 : 3), h = mod(w * 16 - a * (rain ? 13 + s * 4 : 1.19 + s * 1.7), 16)
-      pos[i] = cx + mod(u * span - cx + span / 2, span) - span * .5 + (rain ? h * .28 : 1.26 * sin(a * 1.47 + j) + .16 * h)
+      pos[i] = ox + mod(u * span - ox + span / 2, span) - span * .5 + (rain ? h * .28 : 1.26 * sin(a * 1.47 + j) + .16 * h)
       pos[i + 1] = h;
-      pos[i + 2] = cz + mod(v * span - cz + span / 2, span) - span * .5 + (rain ? 0 : .88 * cos(j + a * .7))
+      pos[i + 2] = oz + mod(v * span - oz + span / 2, span) - span * .5 + (rain ? 0 : .88 * cos(j + a * .7))
+      if (atHome && pos[i + 2] > RADIUS + 1) pos[i + 2] -= 15
       if (rain) {
-        pos[i + 3] = pos[i] + .169;
-        pos[i + 4] = h + .6 + s * .39;
+        pos[i + 3] = pos[i] + (atHome ? .08 : .169);
+        pos[i + 4] = h + (atHome ? .28 + s * .2 : .6 + s * .39);
         pos[i + 5] = pos[i + 2] + .034
       }
     }
+    if (!rain) mist.material.size = atHome ? .189 : .378
     attr.needsUpdate = true
   }
 }
@@ -208,11 +212,14 @@ function illuminate(s) {
 }
 
 function resetLight(home) {
-  illustrateWeather(home ? forecast[0] : climate)
+  illustrateWeather(climate)
 }
 
 function illustrateWeather(s) {
   illuminate(s)
+  document.body.classList.toggle('dark', s.night > .49)
+  const skyTop = C('#46c5ff').lerp(C('#87c9f8'),s.snow).lerp(C('#345487'),s.rain).lerp(C('#1d165e'),s.night).lerp(C('#ff668d'),sunset.value)
+  document.body.style.background = 'linear-gradient(#' + skyTop.getHexString() + ',#' + s.fog.getHexString() + ' 48%,#61ce83)'
   for (let i = 0; i < lamps.length; i++) {
     let l = lamps[i],
       v = s.night + .28 * s.rain + .16 * s.snow
@@ -227,16 +234,26 @@ function illustrateWeather(s) {
 
 function skyTick(dt) {
   skyTimer += dt
-  if (skyTimer > [43, 32, 32, 30][skyIndex]) advanceSky()
+  if (skyTimer > [26, 23, 23, 23][skyIndex]) advanceSky()
   const s = forecast[skyIndex]
   if (skyPhase < 1) {
-    skyPhase = min(1, skyPhase + dt / (reduced ? .5 : 3.4))
+    skyPhase = min(1, skyPhase + dt / (reduced ? .35 : skyFast ? .96 : skyIndex === 1 ? 6.7 : 2.6))
     let f = smooth(0, 1, skyPhase)
     for (let key of ['h', 'key', 'back', 'rain', 'snow', 'night']) climate[key] = mix(skyFrom[key], s[key], f)
     for (let key of ['sun', 'sky', 'fog', 'ground', 'rim']) climate[key] = skyFrom[key].clone().lerp(s[key], f)
+    // A warm band of light between blue sky and moonlight.
+    sunset.value = skyIndex === 1 && skyRound && !skyFast ? sin(PI * skyPhase) ** 2 : 0
+    if (sunset.value > 0) {
+      const k = sunset.value
+      for (const [key, col] of Object.entries({sun:'#ff875d',sky:'#aa71fa',ground:'#ec5571',fog:'#ff7d99',rim:'#ff5f43'})) {
+        climate[key].lerp(C(col), k)
+      }
+      climate.key += k * 1.43
+      climate.back += k * 1.14
+    }
     illustrateWeather(climate)
   }
-  scene.fog.density = .0046 + .008 * climate.rain + .0058 * climate.night + .007 * climate.snow
+  scene.fog.density = (atHome ? .014 : .0046) + .008 * climate.rain + .0058 * climate.night + .007 * climate.snow
   for (let j = 0; j < lightPosts.length; j++) {
     const [x, z] = lightPosts[j]
     lamps[2 * j].position.set(x + .47 * sin(yaw), 2.59 + .35 * sin(pitch), z + .47 * cos(yaw))

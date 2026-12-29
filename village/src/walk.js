@@ -84,6 +84,7 @@ function fade() {
 
 function sceneMode(home) {
   atHome = home;
+  document.body.classList.toggle('welcome', home)
   oldParts.forEach(el => el.visible = home)
   terrain.visible = objects.visible = !home
   $('walk').hidden = $('tags').hidden = $('again').hidden = $('mapbtn').hidden = home
@@ -308,7 +309,7 @@ function townCamera(dt) {
   if (R.shadowMap.needsUpdate || abs(yaw - (cam.userData.lastAngle ?? -3)) > .177 || dot2(cx - sun.target.position.x, cz - sun.target.position.z) > 1.29) {
     cam.userData.lastAngle = yaw;
     sun.target.position.set(cx, 0, cz);
-    sun.position.copy(sun.target.position).add(V(-10, 18, 8));
+    sun.position.copy(sun.target.position).add(V(-16, 19, 8));
     R.shadowMap.needsUpdate = true
   }
   const grid = []
@@ -325,7 +326,7 @@ function townCamera(dt) {
     const x = innerWidth * (q.x + 1) / 2,
       y = innerHeight * (1 - q.y) / 2
     const isHot = focus === p.i && nearDist < 7.85
-    p.btn.hidden = q.z > 1 || x < 34 || x > innerWidth - 34 || y < 75 || y > innerHeight - 136 || ((x < 202 || x > innerWidth - 201) && y < 172) || d > 18.3
+    p.btn.hidden = q.z > 1 || x < 34 || x > innerWidth - 34 || y < 75 || y > innerHeight - 136 || ((x < 202 || x > innerWidth - 201) && y < 172) || d > 18.3 || coveredView(p.art.getWorldPosition(V()), p)
     if (!p.btn.hidden) {
       p.btn.classList.toggle('hot', isHot)
       p.btn.style.transform = 'translate(-50%,-100%) translate(' + clamp(x, isHot ? 100 : 24, innerWidth - (isHot ? 100 : 24)) + 'px,' + y + 'px)'
@@ -472,18 +473,19 @@ function aimAt(x, y) {
     y: 1 - 2 * y / innerHeight
   }, cam)
   let result = ray.intersectObjects(exhibits.filter(o => o.p.visible).map(o => o.art))[0]
-  return result ? exhibits.find(o => o.art === result.object) : null
+  const hit = result && exhibits.find(o => o.art === result.object)
+  return hit && !coveredView(result.point, hit) ? hit : null
 }
 const surf = $('c')
 
 function tap(x, y) {
-  let i = findDog(x, y)
+  let i = visibleDogAt(x, y)
   if (atHome) {
     if (i !== -1) choose(i);
     return
   }
   const hit = aimAt(x, y)
-  if (i !== -1 && (!hit || ray.ray.origin.distanceTo(hit.p.position) > ray.ray.origin.distanceTo(friends[i].plane.position))) {
+  if (i !== -1) {
     sayHi(i);
     return
   }
@@ -529,7 +531,7 @@ surf.onpointermove = e => {
     x = e.clientX,
     y = e.clientY
   if (!h) {
-    let i = findDog(x, y)
+    let i = visibleDogAt(x, y)
     if (atHome) hoverDog(i)
     surf.style.cursor = i >= 0 || (!atHome && aimAt(x, y)) ? 'pointer' : atHome ? 'default' : 'grab'
     return
@@ -590,6 +592,7 @@ window.onkeydown = e => {
   }
   if (k === 'KeyI') return gallery()
   if (!ready) return
+  if (k === 'KeyT' && !e.repeat) return advanceSky(true)
   if (atHome) {
     if (k === 'Digit1' || k === 'Digit2') choose(k === 'Digit2' ? 1 : 0);
     return
@@ -597,7 +600,6 @@ window.onkeydown = e => {
   if (k === 'Escape') return toHome()
   if (k === 'KeyM' && !e.repeat) return mapNow()
   if (k === 'KeyR' && !e.repeat) return rideOther()
-  if (k === 'KeyT' && !e.repeat) return advanceSky(true)
   if (k === 'KeyP' && !e.repeat) return sayHi(pet)
   if (k === 'Enter' && nearDist <= 6.75 && document.activeElement.tagName !== 'BUTTON') {
     e.preventDefault();
@@ -622,12 +624,18 @@ window.onkeydown = e => {
 window.onkeyup = e => delete keys[e.code];
 window.onblur = cancelMotion
 
+let resumeClock = true
+document.addEventListener('visibilitychange', () => resumeClock = true)
 function render(t) {
   requestAnimationFrame(render)
-  let dt = min(.079, (t - prevT) * .001);
+  const elapsed = prevT && !resumeClock ? min(2, (t - prevT) * .001) : 0
+  resumeClock = false
+  let dt = min(.079, max(0, elapsed));
   prevT = t
   if (!ready || document.hidden || dialog.open || guide.open) return
   time += dt
+  skyTick(max(0, elapsed))
+  weatherClock.value = reduced ? 0 : time
   if (atHome) {
     let mobile = viewport < .89,
       dist = mobile ? 14.46 : 10.46,
@@ -639,17 +647,17 @@ function render(t) {
     cam.lookAt(0, y, RADIUS);
     cam.updateMatrixWorld()
     sun.target.position.set(0, 0, RADIUS);
-    sun.position.copy(sun.target.position).add(V(-10, 17, 7))
+    sun.position.copy(sun.target.position).add(V(-13, 16, 9))
     life(reduced ? 0 : time, 0)
     R.render(scene, cam);
     drawFriends(dt, 0)
   } else {
     walk(dt);
     townCamera(dt);
-    skyTick(dt);
     sceneryTick(dt);
     visitorTick(dt);
     projectPets(dt)
+    reflectShore()
     R.render(scene, cam)
   }
 }
@@ -687,6 +695,7 @@ async function start() {
     stagePets();
     makeMap();
     initSky();
+    prepareLake();
     createVisitors();
     ready = true;
     toHome();

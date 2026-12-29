@@ -20,34 +20,67 @@ function setClay() {
   sun.shadow.bias = -.00022
 }
 
-function clay(col) {
-  const m = new T.MeshLambertMaterial({
-    color: col
-  })
+const sunset = {value: 0}
+function clay(col, greens = false) {
+  const m = new T.MeshLambertMaterial({color: col, side: greens ? T.DoubleSide : T.FrontSide})
+  m.customProgramCacheKey = () => greens ? 'sway' : 'clay'
+  if (greens) m.defines = { CANOPY: 1 }
   m.onBeforeCompile = shader => {
-    Object.assign(shader.uniforms, {
-      frost: winter,
-      wet: wetness
-    })
-    shader.fragmentShader = 'uniform float frost,wet;\n' + shader.fragmentShader.replace('#include <opaque_fragment>', `
-   vec3 N=inverseTransformDirection(normal,viewMatrix);
-   float up=smoothstep(.15,.92,N.y);
-   float rim=pow(max(.0,1.-abs(dot(normal,normalize(vViewPosition)))),2.5);
-   float flake=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.005837))))-.5;
-   float glaze=pow(max(0.,dot(N,normalize(vec3(-.39,.805,.55)))),18.);
-   outgoingLight=outgoingLight*(.945+.058*up+.044*flake)+
-    (.061+.066*wet)*glaze*vec3(1.,.945,.75)+rim*vec3(.023,.025,.035);
-   outgoingLight=mix(outgoingLight,vec3(.715,.832,.98)*(.69+.28*up+.075*flake),frost*up*.562);
-   #include <opaque_fragment>
-  `)
+    Object.assign(shader.uniforms, {frost: winter, wet: wetness, dusk: nightMix, breeze: weatherClock, afterglow: sunset})
+    shader.vertexShader = 'varying vec3 townPoint;uniform float breeze;\n' + shader.vertexShader.replace('#include <project_vertex>', `
+      vec4 wpt = vec4(transformed, 1.);
+      #ifdef USE_INSTANCING
+        wpt = instanceMatrix * wpt;
+      #endif
+      townPoint = (modelMatrix * wpt).xyz;
+      #ifdef CANOPY
+        float wind = sin(townPoint.z * 1.64 + breeze * 1.92 + townPoint.x * .85);
+        transformed.x += wind * .045 * max(position.y,0.);
+      #endif
+      #include <project_vertex>
+    `)
+    // The two sides of a blade scatter skylight toward the same hemisphere.
+    if (greens) shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n normal *= faceDirection;')
+    shader.fragmentShader = 'uniform float frost,wet,dusk,afterglow;varying vec3 townPoint;\n' +
+    shader.fragmentShader.replace('#include <opaque_fragment>', `
+      vec3 N=inverseTransformDirection(normal,viewMatrix);
+      float up=smoothstep(.12,.91,N.y);
+      float rim=pow(max(.0,1.-abs(dot(normal,normalize(vViewPosition)))),2.8);
+      float flake=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.005837))))-.5;
+      float glaze=pow(max(0.,dot(N,normalize(vec3(-.55,.75,.48)))),25.);
+      vec2 p=townPoint.xz;
+      float cloud=.5+.26*sin(.57*p.x+.31*p.y+1.54*sin(.38*p.y))+.24*cos(.42*p.y-.24*p.x);
+      vec3 albedo=diffuseColor.rgb;
+      float brightness=max(max(albedo.r,albedo.g),albedo.b);
+      float lit=clamp(dot(outgoingLight,vec3(.23,.68,.09))/(.016+dot(albedo,vec3(.23,.68,.09))),.0,1.);
+      float shade=1.-smoothstep(.25,.89,lit);
+      if (townPoint.y<.065 && up>.9){
+        if(albedo.g>albedo.r && albedo.g>albedo.b) {
+          outgoingLight*=mix(vec3(.51,.87,1.16),vec3(1.86,1.08,.48),cloud);
+        }else if(albedo.r>albedo.g*1.2) {
+          outgoingLight*=mix(vec3(.97,.81,.65),vec3(1.12,1.24,1.19),cloud);
+        }
+      }
+      outgoingLight*=.892+.077*up+.058*flake;
+      outgoingLight=mix(outgoingLight,outgoingLight*vec3(.67,.73,.97)+vec3(.029,.022,.063)*brightness,shade);
+      #ifdef CANOPY
+        outgoingLight*=.96+.13*cloud;
+        if (townPoint.y < .99) outgoingLight += albedo*vec3(.17,.12,.092);
+      #endif
+      outgoingLight+=((.08+.09*wet)*glaze*vec3(1.,.81,.42)+rim*vec3(.029,.022,.026))*(1.-shade*.85);
+      outgoingLight+=brightness*afterglow*(vec3(.29,.026,.008)*(1.-shade)+vec3(.03,.0,.08)*shade);
+      outgoingLight=mix(outgoingLight,vec3(.685,.878,1.)*(.53+.32*lit+.065*flake),frost*up*.788);
+      #include <opaque_fragment>
+    `)
   }
   return m
 }
 const canopyColors = [
-  ['#129963', '#43ce67', '#85e548', '#ff8c1a'],
-  ['#e64b67', '#ff808b', '#ffb099', '#fff4c4'],
-  ['#549828', '#88d632', '#c7ed44', '#ff5b1e'],
-  ['#0b9179', '#19be8b', '#55df9d', '#ffe341']
+  ['#008965', '#00c660', '#8be42e', '#ff8316'],
+  ['#d31658', '#ff4262', '#ff9580', '#fff4c4'],
+  ['#d76321', '#ff9912', '#ffcd21', '#ff401e'],
+  ['#006c6d', '#00ad87', '#35dd93', '#ffe341']
 ]
 
 function orchard(p, x, z, scale = 1, kind = 0) {
@@ -89,6 +122,20 @@ function orchard(p, x, z, scale = 1, kind = 0) {
     }
     sphere(t, top, .22 * jitter, 4.878 + .208 * jitter, 0, 1.105, 1.14, 1.13, 14)
   }
+  // Give each lobe its own layer of overlapping folded leaves.
+  if (scale > .24) {
+    const lobes = []
+    t.traverse(m => {
+      if (m.isMesh && m.geometry.type === 'SphereGeometry' && m.scale.y > .7) lobes.push(m)
+    })
+    const crown = geos.crown ??= leafSpray()
+    lobes.forEach((lobe,i) => {
+      const leaf = mesh(lobe, crown, lobe.material, 0, 0, 0)
+      leaf.rotation.y = i * 2.417 + jitter
+      leaf.castShadow = false
+      lobe.scale.multiplyScalar(.96)
+    })
+  }
   const count = cone ? 7 : 13
   for (let j = 0; j < count; j++) {
     const a = j * 2.4 + jitter,
@@ -111,47 +158,101 @@ function orchard(p, x, z, scale = 1, kind = 0) {
     let leaf = sphere(node, j % 2 ? mid : top, -.327, y + .29, depth - .034, .113, .258, .075, 9)
     leaf.rotation.z = .75
   }
-  if (scale > .26) shadow(t, 0, 0, 5.8, 4.8, .063)
+  if (scale > .26) shadow(t, 0, 0, 7, 5.3, .063)
 }
 const ducklings = [],
   rings = []
 let lakeMat
 
+const lakeView = new T.PerspectiveCamera()
+const reflection = {
+  shoreMap: {value:null}, projectShore: {value:new T.Matrix4()},
+  clock:weatherClock, dusk:nightMix, wet:wetness, frost:winter, sunsetMix:sunset
+}
+let lakeTarget, lastReflection=-10
+function prepareLake() {
+  // Only raised scenery goes into the reflection. Skip the user interface, pets,
+  // ground, low detail grass, the mirror itself and the backs of project boards.
+  terrain.traverse(o => {
+    if (o.isMesh && o.castShadow && !o.material.transparent) o.layers.enable(1)
+  })
+  ducklings.forEach(g=>g.traverse(o=>{ if (o.isMesh) o.layers.enable(1) }))
+  lakeView.layers.set(1)
+  lakeTarget = new T.WebGLRenderTarget(448, 288, {depthBuffer:true})
+  reflection.shoreMap.value = lakeTarget.texture
+}
+
+function reflectShore() {
+  if (time-lastReflection < 1/18) return
+  const d = cam.userData.span * (.82 + .51*cam.aspect)
+  if (abs(cx-12.4)>d+3 && dot2(cx-1,cz+21.6)>d+10) return
+  lastReflection = time
+  const level=.11
+  const mirror = cam.getWorldDirection(V())
+  mirror.y *= -1
+  lakeView.position.copy(cam.position)
+  lakeView.position.y = 2*level-cam.position.y
+  lakeView.up.set(0,-1,0)
+  lakeView.lookAt(mirror.add(lakeView.position))
+  lakeView.projectionMatrix.copy(cam.projectionMatrix)
+  lakeView.updateMatrixWorld()
+  reflection.projectShore.value.multiplyMatrices(lakeView.projectionMatrix,lakeView.matrixWorldInverse)
+  const update = R.shadowMap.needsUpdate
+  R.shadowMap.needsUpdate = false
+  R.setRenderTarget(lakeTarget)
+  R.render(scene,lakeView)
+  R.setRenderTarget(null)
+  R.shadowMap.needsUpdate = update
+}
+
 function pondFinish() {
   if (lakeMat) return lakeMat
   lakeMat = new T.ShaderMaterial({
-    uniforms: {
-      clock: weatherClock,
-      dusk: nightMix,
-      wet: wetness,
-      frost: winter
-    },
+    uniforms: reflection,
     vertexShader: `varying vec3 wp;
-   void main(){
-    vec4 w=vec4(position,1.);
-    #ifdef USE_INSTANCING
-    w=instanceMatrix*w;
-    #endif
-    w=modelMatrix*w; wp=w.xyz;
-    gl_Position=projectionMatrix*viewMatrix*w;
-   }`,
-    fragmentShader: `varying vec3 wp;uniform float clock,dusk,wet,frost;
-   void main(){
-    vec2 p=wp.xz;float t=clock;
-    float ripple=sin(p.y*7.+sin(p.x*2.4+t)+t*2.2)+cos(p.x*3.1-p.y*4.+t);
-    float dist=length((p-vec2(1.,-21.6))/vec2(10.,5.8));
-    float edge=smoothstep(.59,.99,dist+.014*ripple)*(1.-smoothstep(1.,1.09,dist));
-    float glint=smoothstep(1.74,1.994,ripple)*.26;
-    float v=sin(p.x*.79+p.y*.33+t*.54)*.5+.5;
-    vec3 blue=mix(vec3(.012,.414,.847),vec3(.02,.78,.755),v*.73+.14);
-    blue=mix(blue,vec3(.42,.99,.85),edge*.58);
-    blue=mix(blue,vec3(.26,.59,.78),wet*.81);
-    blue=mix(blue,vec3(.49,.87,.97),frost*.66);
-    blue=mix(blue,vec3(.021,.084,.278)+vec3(.05,.055,.102)*v,dusk);
-    gl_FragColor=vec4(blue+glint*(.69-.45*dusk),1.);
-    #include <colorspace_fragment>
-   }`,
-    side: T.DoubleSide
+      void main(){
+        wp=(modelMatrix*vec4(position,1.)).xyz;
+        gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.);
+      }`,
+    fragmentShader: `
+      varying vec3 wp;
+      uniform float clock,dusk,wet,frost,sunsetMix;
+      uniform sampler2D shoreMap;
+      uniform mat4 projectShore;
+      void main(){
+        vec2 p=wp.xz;
+        float t=clock;
+        float ripple=sin(p.y*7.+sin(p.x*2.4+t)+t*2.2)+cos(p.x*3.1-p.y*4.+t);
+        float center=12.46+1.48*sin((p.y+4.)*.203)-.64*cos(p.y*.27);
+        float bank=max(0.,1.-abs(p.x-center)/2.);
+        float lake=1.-length((p-vec2(1.,-21.6))/vec2(10.,5.8));
+        float dist=max(lake*5.8,bank*2.);
+        float edge=1.-smoothstep(.02,1.68,dist+.066*ripple);
+        float v=.5+.24*sin(p.x*.74+p.y*.39+.5*t)+.26*cos(p.y*.98+t*.32);
+        vec3 water=mix(vec3(.002,.224,.573),vec3(.0,.619,.721),v*.77);
+        water=mix(water,vec3(.106,.94,.68),edge*.93);
+        water=mix(water,vec3(.027,.22,.48)+vec3(.13,.27,.192)*edge,.8*wet);
+        water=mix(water,vec3(.131,.578,.885)+vec3(.39,.29,.08)*edge,.78*frost);
+        water=mix(water,vec3(.015,.032,.203)+vec3(.039,.15,.29)*(v*.42+edge),dusk);
+        water=mix(water,mix(vec3(.085,.095,.31),vec3(.986,.296,.17),edge*.83),sunsetMix);
+        vec4 projected=projectShore*vec4(wp,1.);
+        vec2 uv=projected.xy/projected.w*.5+.5;
+        uv+=vec2(.0047*ripple,.0028*cos(p.y*12.+sin(p.x*4.+t)*1.6+t*2.5))*(1.+wet);
+        vec4 refl=texture2D(shoreMap,uv);
+        water=mix(water,vec3(.01,.044,.137)+refl.rgb*vec3(.63,.75,.84),refl.a*.66);
+        float foamDist=dist+.047*sin(p.y*3.1+p.x*2.6+1.5*t)+.013*ripple;
+        float stripe=1.-smoothstep(.008,.042,abs(foamDist-.23));
+        float accents=1.-smoothstep(.012,.037,abs(foamDist-.49));
+        float band=sin(p.y*1.6+t*.73)*cos(p.x*1.94+.42*t);
+        float foam=stripe*(.44+.5*smoothstep(-.5,.47,band)) + accents*smoothstep(.34,.66,band);
+        float shine=sin(p.y*10.1+t*2.47+sin(p.x*3.6+t)*.51)+cos(p.x*3.05+p.y*4.98+t*.86);
+        float glint=smoothstep(1.854,1.987,shine)*smoothstep(.2,.76,v);
+        vec3 reflectionColor=mix(vec3(.94,1.,.86),vec3(.98,.41,.35),sunsetMix);
+        water+=reflectionColor*(foam*.84+glint*.83)*(.95-.62*dusk-.48*wet);
+        gl_FragColor=vec4(water,1.);
+        #include <colorspace_fragment>
+      }`,
+    side:T.DoubleSide
   })
   return lakeMat
 }
@@ -332,4 +433,92 @@ function trimScenery() {
     m.instanceColor.needsUpdate = true;
     m.instanceMatrix.needsUpdate = true
   }
+}
+
+
+// A small library of faceted, cupped leaves used by instanced branches and grass.
+function leafSpray(grass = false) {
+  const vertices = [], indices = [], normals = [], tones = []
+  const n = grass ? 41 : 91
+  const rng = flowerSeed(grass ? 2387 : 6239)
+  for (let i=0; i<n; i++) {
+    const phi = i * 2.39996 + .29*rng()
+    const h = 1 - (i+.5)/n * 1.953, r = sqrt(1-h*h)
+    const plane = V(r*cos(phi), h, r*sin(phi))
+    const axis = V(-sin(phi),0,cos(phi)).applyAxisAngle(plane, rng()*PI)
+    let a = axis.clone().cross(plane).normalize()
+    let center = plane.clone().multiplyScalar(.982 + .032*rng())
+    let lift = .119 + rng()*.096, width = lift*(.56+.23*rng())
+    let norm = plane.clone()
+    if (grass) {
+      const rad = .68*sqrt(rng())
+      center = V(rad*cos(phi),-.035,rad*sin(phi))
+      axis.set(-sin(phi),0,cos(phi))
+      a = V(.43*cos(phi),1,.43*sin(phi))
+      lift = .13+rng()*.32
+      width = .078+rng()*.066
+      norm = V(.29*cos(phi),.97,.29*sin(phi)).normalize()
+    }
+    const key = vertices.length/3, tone = .8+rng()*.48
+    const outline = grass ? [[-1,0,0],[.02,1,.17],[1,0,0]] :
+      [[0,-.94,0],[-.89,-.33,.12],[-.86,.38,.28],[0,1,.51],[.87,.32,.21],[.9,-.36,.1]]
+    for (const [s,b,d] of outline) {
+      const point = center.clone().addScaledVector(axis,width*s).addScaledVector(a,lift*b).addScaledVector(norm,d*lift)
+      vertices.push(...point.toArray())
+      normals.push(...norm.clone().addScaledVector(axis,.32*s).addScaledVector(a,.2*b).normalize().toArray())
+      const value = tone * (grass ? .62+.56*b : .98+.17*b)
+      tones.push(value*(1+.15*b),value,value*(1-.17*b))
+    }
+    if (grass) indices.push(key,key+1,key+2)
+    else indices.push(key,key+1,key+5,key+1,key+2,key+5,key+2,key+4,key+5,key+2,key+3,key+4)
+  }
+  let geo = new T.BufferGeometry()
+  for (const [k,array] of Object.entries({position: vertices, normal:normals, color:tones}))
+    geo.setAttribute(k, new T.Float32BufferAttribute(array,3))
+  geo.setIndex(indices)
+  return geo
+}
+
+function flowerSeed(initial) {
+  return () => (initial = (initial * 16807) % 2147483647)/2147483647
+}
+
+function growMeadows() {
+  const random = flowerSeed(3092)
+  const blades = geos.meadow = leafSpray(true)
+  const grasses = ['#69d629','#48d24c','#26b361','#a1da2e','#54d345']
+  const patches = []
+  for (let x=-41; x<41; x+=.89) for (let z=-39; z<39; z+=.88) {
+    const u = x + (random()-.5)*.55, v = z + (random()-.5)*.55
+    const field = sin(u*1.04 + sin(v*.81)) + cos(v*.97-u*.71)
+    const shore = basin(u,v)<1.34 || (v>-23 && abs(u-river(v))<3.36)
+    if (!inland(u,v) || (!shore && field<-.43 && random()>.17) ||
+        deepWater(u,v) || basin(u,v)<1.116 || (v>-23 && abs(u-river(v))<2.5)) continue
+    if (hubs.some(([a,b])=>dot2(u-a,v-b)<6.14) || lines.some(l=>l.some(p=>(p.x-u)**2+(p.z-v)**2<5.74))) continue
+    if (walls.some(o => o.kind==='house' && dot2(u-o.x,v-o.z)<3.4)) continue
+    const size = (.67+random()*.72)*(shore?1.4:1)
+    const tint = grasses[Math.floor(random()*grasses.length)]
+    patches.push([u,v,size,tint,random()*TAU])
+  }
+  const plants = new T.InstancedMesh(blades, plantFinish(), patches.length)
+  const obj = new T.Object3D()
+  patches.forEach(([x,z,size,tint,a],i)=>{
+    obj.position.set(x,0,z)
+    obj.rotation.y=a
+    obj.scale.set(1.16,size,1.16)
+    obj.updateMatrix()
+    plants.setMatrixAt(i,obj.matrix)
+    plants.setColorAt(i,C(tint))
+  })
+  plants.receiveShadow = true
+  terrain.add(plants)
+}
+
+let verdure
+function plantFinish() {
+  if (!verdure) {
+    verdure = clay('#fff', true)
+    verdure.vertexColors = true
+  }
+  return verdure
 }

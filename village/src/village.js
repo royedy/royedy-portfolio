@@ -161,9 +161,9 @@ const caramel = '#a66b49',
   tea = '#844c38',
   milk = '#fff1d4',
   mint = '#09b492',
-  red = '#f6412e',
+  red = '#ff3720',
   butter = '#ffbc13',
-  grass = '#aad580'
+  grass = '#70d775'
 
 function daisy(p, x, y, z, r, col) {
   let h = group(p, x, y, z);
@@ -199,7 +199,7 @@ function tree(...p) {
 function house(p, x, z, book = false, style = 0) {
   let h = group(p, x, .04, z);
   h.rotation.y = x > 0 ? -.22 : .29
-  const roof = [red, '#09b69a', '#ffa820', '#ff4773'][style],
+  const roof = [red, '#00af92', '#ff9412', '#ff254f'][style],
     wall = [milk, '#ffdd9e', '#ffebd9', '#fdf4ca'][style]
   round(h, wall, 0, 1.86, 0, 5.93, 3.71, 4.22, .29)
   round(h, '#d49871', 0, .2, 0, 6.04, .46, 4.38, .13)
@@ -240,7 +240,7 @@ function house(p, x, z, book = false, style = 0) {
   sphere(h, caramel, 0, 4.481, 2.214, .521, .521, .121)
   sphere(h, '#9ad3cc', 0, 4.481, 2.327, .406, .406, .059)
   for (let i = 0; i < 2; i++) box(h, milk, 0, 4.481, 2.397, i ? .08 : .866, i ? .851 : .081, .056)
-  if (p.parent === terrain) {
+  if (p.parent === terrain || x === 3.18 || x === -2.51) {
     windowLight(h, -1.789, 1.912, 2.331);
     windowLight(h, 1.789, 1.912, 2.331);
     windowLight(h, 0, 4.481, 2.39, true)
@@ -369,8 +369,8 @@ function world() {
     o.rotation.x = -PI / 2;
     o.castShadow = false
   }
-  ringAt(RADIUS, 2.93, '#f2d395', .003);
-  ringAt(RADIUS, 2.745, '#ffdda8', .006)
+  ringAt(RADIUS, 2.93, '#e98149', .003);
+  ringAt(RADIUS, 2.745, '#ffb46b', .006)
   for (let i = 0; i < 24; i++) {
     let base = group(scene);
     base.rotation.y = (i + .5) * TAU / 24

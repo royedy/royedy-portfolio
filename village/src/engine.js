@@ -141,9 +141,9 @@ function signTex(p, tex, x, y, z, w, h) {
 }
 const shadowMap = canvasTex(128, 128, g => {
   let q = g.createRadialGradient(64, 64, 6, 64, 64, 64);
-  q.addColorStop(0, 'rgba(80,38,19,.47)');
-  q.addColorStop(.5, 'rgba(83,44,25,.28)');
-  q.addColorStop(1, 'rgba(90,50,25,0)');
+  q.addColorStop(0, 'rgba(62,25,72,.64)');
+  q.addColorStop(.5, 'rgba(62,35,71,.31)');
+  q.addColorStop(1, 'rgba(50,33,71,0)');
   g.fillStyle = q;
   g.fillRect(0, 0, 128, 128)
 })
@@ -182,7 +182,7 @@ function batch(root) {
   })
   for (let a of set.values()) {
     if (a.length < 2) continue;
-    let ins = new T.InstancedMesh(a[0].geometry, mat('#ffffff'), a.length);
+    let ins = new T.InstancedMesh(a[0].geometry, a[0].geometry === geos.crown ? plantFinish() : mat('#ffffff'), a.length);
     ins.castShadow = a[0].castShadow;
     ins.receiveShadow = true;
     a.forEach((o, i) => {

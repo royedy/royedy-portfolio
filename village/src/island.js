@@ -141,10 +141,10 @@ function belt(pts, half, col, h) {
 
 function banks() {
   const sand = '#e9c185',
-    pathcolor = '#ffd184',
-    turf = '#75d539',
+    pathcolor = '#ffac60',
+    turf = '#53cc67',
     sea = pondFinish()
-  let surf = disk(terrain, 0, 0, 151, 151, '#16bce4', -.39)
+  let surf = disk(terrain, 0, 0, 151, 151, '#009edb', -.39)
   for (let k = 0; k < 3; k++) {
     let s = new T.Shape()
     for (let j = 0; j <= 180; j++) {
@@ -157,22 +157,22 @@ function banks() {
     e.castShadow = false
   }
   for (let [x, z] of hubs) {
-    disk(terrain, x, z, 6.44, 6.12, '#b1e44c', .018);
+    disk(terrain, x, z, 6.44, 6.12, '#99df5c', .018);
     disk(terrain, x, z, 5.79, 5.43, pathcolor, .028)
   }
   for (let j = 0; j < lines.length; j++) {
     let l = lines[j];
-    belt(l, 2.28, '#b1e44c', .009 + j * .0005);
+    belt(l, 2.28, '#99df5c', .009 + j * .0005);
     belt(l, 1.99, pathcolor, .035 + j * .0007)
     for (let k = 0; k < 55; k++) {
       let v = pick(l),
         w = range(.04, .18)
-      disk(terrain, v.x + range(-1.38, 1.38), v.z + range(-1.16, 1.16), w, w * .64, pick(['#eac484', '#ffdfa7', '#eecc8e']), .051)
+      disk(terrain, v.x + range(-1.38, 1.38), v.z + range(-1.16, 1.16), w, w * .64, pick(['#ed914e', '#ffcb83', '#f19154']), .051)
     }
   }
   const streamPath = streams.map(([x, z]) => V(x, 0, z))
   for (let k = 0; k < 3; k++) {
-    let clr = ['#f5d08d', '#74f0dc', sea][k];
+    let clr = ['#ffaf5f', '#73e7bc', sea][k];
     belt(streamPath, 2.5 - k * .29, clr, .066 + k * .016);
     disk(terrain, 1, -21.6, 10.84 - k * .42, 6.64 - k * .42, clr, .074 + k * .018)
   }
@@ -185,7 +185,8 @@ function banks() {
       x = 1 + cos(a) * 9.9 * w;
       z = -21.6 + sin(a) * 5.75 * w
     }
-    box(terrain, pick(['#b8f4e5', '#80dacf', '#89ded2']), x, .116, z, range(.143, .659), .008, .05).castShadow = false
+    // Preserve the established island layout when changing surface decorations.
+    rand(); rand()
   }
   for (let [z] of bends) {
     let x = river(z),
@@ -428,9 +429,10 @@ function buildIsland() {
     let x = range(-40, 40),
       z = range(-36, 36)
     if (!inland(x, z) || deepWater(x, z) || distanceRoad(x, z)) continue
-    disk(terrain, x, z, range(.28, 1.56), range(.29, .92), pick(['#8ce339', '#57c449', '#81db4e']), .006)
+    disk(terrain, x, z, range(.28, 1.56), range(.29, .92), pick(['#79d948', '#21be79', '#5ed957']), .006)
   }
   buildScenery();
+  growMeadows();
   batch(terrain)
 }
 

@@ -24,7 +24,7 @@ button{transition:transform .18s,background .18s}button:active{scale:.96}
 .choice button:hover,.choice button.hover{transform:translateY(-6px) rotate(-3deg)}
 .choice button+button{box-shadow:0 5px 0 #34695b,0 9px 18px #55341b38}
 .choice button+button:hover,.choice button+button.hover{transform:translateY(-6px) rotate(3deg)}
-#roy{background:#c85431}#eddy{background:#307e76}
+
 .choice span{font-size:.67em;letter-spacing:.03em;opacity:.83}
 .choice svg{width:24px;height:24px}
 #walk,#tags{position:absolute;inset:0;pointer-events:none}#walk button,#tags button{pointer-events:auto}
@@ -139,8 +139,67 @@ dialog{height:95svh;width:96vw;max-width:96vw;border-radius:23px}.info{padding:9
 #tags .pin.hot .pad,#tags .pin:is(:focus-visible,:hover) .pad{color:#ff8020;transform:rotate(-12deg) scale(1.095)}
 #tags .pin span{display:none;position:absolute;bottom:40px;max-width:182px;background:#fffbe7;color:#622c19;border-radius:24px;box-shadow:0 3px 1px #71401640;padding:6px 11px;font:700 12px Arial,sans-serif}
 #tags .pin:is(.hot,:focus-visible,:hover) span{display:block}
-#walk #weather{position:absolute;left:calc(var(--edge) + 118px);bottom:var(--edge);display:flex;align-items:center;gap:6px;padding:9px 14px;font-size:16px}
-#walk #weather:hover{background:#fff4ae}
+#weather{position:absolute;left:calc(var(--edge) + 118px);bottom:var(--edge);display:flex;align-items:center;gap:6px;padding:9px 14px;font-size:16px}
+#weather:hover{background:#fff4ae}
 #walk #here{background:#fffbeb;box-shadow:0 3px 0 #79412e25}
-@media (max-width:850px){#how{display:none}#walk #weather{padding:7px 10px}#tags .pin span{max-width:142px}}
-@media(max-width:540px){#walk #weather span{display:none}#tags .pin .pad{width:28px;height:28px}#tags .pin span{max-width:105px;font-size:11px}#tags .pin span{bottom:36px}}
+@media (max-width:850px){#how{display:none}#weather{padding:7px 10px}#tags .pin span{max-width:142px}}
+@media(max-width:540px){#weather span{display:none}#tags .pin .pad{width:28px;height:28px}#tags .pin span{max-width:105px;font-size:11px}#tags .pin span{bottom:36px}}
+
+
+/* Two coat colours, with the names and captions kept on clear surfaces. */
+.choice{gap:clamp(14px,3.3vh,40px);bottom:6.45%}
+.choice button{
+  position:relative;isolation:isolate;overflow:hidden;display:grid;
+  grid-template-columns:auto auto;grid-template-rows:auto auto;
+  border:3px solid #fff9e9;border-radius:clamp(22px,4.6vh,46px);
+  gap:1px 8px;padding:10px 12px;width:clamp(230px,31.8vh,358px);
+  justify-content:center;align-content:center;
+  font-size:clamp(22px,3.25vh,34px);line-height:1.1;
+  box-shadow:0 5px 0 var(--depth),0 9px 16px #52190e33,inset 0 3px 1px #ffffff32;
+}
+.choice b{font-weight:400;justify-self:start}
+.choice button svg{display:block;width:.88em;height:.88em;justify-self:end}
+.choice button span{grid-column:1/-1;opacity:1;font-size:clamp(14px,1.84vh,20px);line-height:1.32;letter-spacing:-.015em}
+#roy{--depth:#683722;color:#fff8e8;background:linear-gradient(160deg,#b56730,#884321 61%,#733820)}
+#roy span{color:#ffe2b6}
+#eddy{--depth:#2c2426;color:#272328;background:
+ radial-gradient(ellipse 15% 36% at 1% 29%,#211f23 93%,transparent 98%),
+ radial-gradient(ellipse 14% 57% at 4% -4%,#211f23 95%,transparent 99%),
+ radial-gradient(ellipse 15% 37% at 98% 4%,#2d292f 95%,transparent 99%),
+ radial-gradient(ellipse 6% 28% at 100% 36%,#2d292f 95%,transparent 99%),
+ radial-gradient(ellipse 10% 27% at 100% 99%,#211f23 94%,transparent 99%),
+ radial-gradient(ellipse 14% 21% at 2% 101%,#211f23 92%,transparent 99%),
+ radial-gradient(ellipse 3.5% 8% at 22% 14%,#353035 89%,transparent 100%),
+ radial-gradient(ellipse 2.2% 6.2% at 26% 26%,#383339 87%,transparent 100%),
+ radial-gradient(ellipse 2.5% 7.3% at 74% 27%,#211f23 88%,transparent 100%),
+ linear-gradient(160deg,#ffffff 15%,#fffaf3 75%,#e7ded7);
+ box-shadow:0 5px 0 var(--depth),0 9px 16px #52190e33,inset 0 -2px 2px #4f384023}
+#eddy span{color:#41373a;text-shadow:0 1px 0 #fff}
+#weather{z-index:5}
+.welcome #weather{left:var(--edge);bottom:var(--edge)}
+body.dark .brand{color:#fff0bc;filter:drop-shadow(0 2px 1px #392264)}
+@media(max-width:690px),(max-aspect-ratio:4/5){
+ .choice{bottom:16%;gap:2.8vw}
+ .choice button{width:45.8vw;max-width:240px;min-width:0;gap:3px 6px;padding:10px 4px;min-height:80px;border-radius:25px;font-size:clamp(19px,5.7vw,24px)}
+ .choice button span{font-size:clamp(12px,3.43vw,15px);line-height:1.18;max-width:10em;margin:auto;text-wrap:balance}
+ .welcome #weather span{display:inline}
+}
+@media(min-aspect-ratio:3/5) and (max-aspect-ratio:5/4) and (min-height:591px){
+ #word{top:10%;font-size:min(10vw,9vh)}
+ #question{top:22%;font-size:clamp(16px,2.6vh,25px)}
+ .choice{bottom:9%;gap:2.8vw}
+ .choice button{width:min(45vw,31vh);max-width:315px}
+ .choice button span{font-size:clamp(12px,1.85vh,19px)}
+ .welcome #weather{bottom:12px}
+}
+@media(max-width:690px) and (min-aspect-ratio:3/5) and (min-height:591px){
+ .choice{bottom:10%}
+ .choice button{width:45vw;min-height:68px;padding-block:6px}
+}
+@media(max-height:590px) and (orientation:landscape){
+ .choice{bottom:4.8%;gap:2.2vw}
+ .choice button{width:clamp(155px,31vw,216px);min-height:0;border-radius:22px;padding:4px 5px;gap:1px 5px;font-size:clamp(16px,4.6vh,21px)}
+ .choice button span{font-size:clamp(11px,1.65vw,13px);max-width:none}
+ .welcome #weather{left:12px;bottom:12px;padding:6px 10px}
+ .welcome #weather span{display:none}
+}

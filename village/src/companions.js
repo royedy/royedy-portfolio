@@ -160,10 +160,11 @@ function locate(d, home, dt, a) {
   const main = d.id === pet
   kinetics(d, dt, main)
   if (home) {
-    const size = min(innerWidth * .514, innerHeight * .419, 398)
+      const size = min(innerWidth * .514, innerHeight * (viewport < .89 ? .392 : .419), 398)
     d.h = size * (d.id ? .809 : 1);
     d.x = innerWidth * .5 + (d.id ? .493 : -.401) * size
-    d.y = innerHeight * (viewport < .89 ? .632 : .742) - d.id * .006 * size
+      const ground = viewport < .89 ? .5 + min(.229, 1.83 * viewport / 6.43) : .742
+      d.y = innerHeight * ground - d.id * .006 * size
     d.flip = 1
   } else {
     const z = main ? lane : followZ
