@@ -1,19 +1,38 @@
 <!DOCTYPE html>
-<html lang="ko">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ROYEDY Studio Portfolio</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
-    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
-    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
-    
-    <link rel="stylesheet" href="css/style.css">
+<html lang="ko" data-edition="32a"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>로이와 에디의 마을 · ROYEDY Studio Portfolio</title>
+<meta name="description" content="로이와 에디를 타고 마을을 산책하며 ROYEDY의 그래픽 디자인, 타이포그래피, 브랜딩 작업을 만나 보세요.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Ctext y=%2226%22 font-size=%2226%22%3E🐾%3C/text%3E%3C/svg%3E"><link rel="canonical" href="https://royedy.com/">
+<link rel="preload" href="./village/lib/Jua.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="./village/site.css?v=32a">
 </head>
 <body>
-    <div id="root"></div>
+<svg style="display:none" xmlns="http://www.w3.org/2000/svg"><symbol id="paw" viewBox="0 0 32 32" fill="currentColor"><ellipse cx="5" cy="13" rx="3.3" ry="4.6" transform="rotate(-26 5 13)"/><ellipse cx="27" cy="13" rx="3.3" ry="4.6" transform="rotate(26 27 13)"/><ellipse cx="12" cy="7" rx="3.4" ry="4.7"/><ellipse cx="20" cy="7" rx="3.4" ry="4.7"/><path d="M5 24C5 21 10 13 16 13S27 21 27 24Q27 30 20 28Q16 26 12 28Q5 30 5 24"/></symbol></svg>
+<canvas id="c" tabindex="-1" aria-label="로이와 에디가 안내하는 3D 포트폴리오"></canvas><canvas id="players" aria-hidden="true"></canvas>
+<div class="top"><button class="brand" id="home" aria-label="처음으로">ROYEDY</button><div class="nav"><button class="pill" id="aboutBtn">소개</button><button class="pill" id="again" title="갈아타기 (R)" hidden>친구 바꾸기</button><button class="pill" id="mapbtn" hidden title="마을 지도 (M)">지도</button><button class="pill strong" id="all"><svg viewBox="0 0 20 20" fill="currentColor"><rect width="8" height="8" rx="2"/><rect x="11" width="8" height="8" rx="2"/><rect y="11" width="8" height="8" rx="2"/><rect x="11" y="11" width="8" height="8" rx="2"/></svg>작품 전체 24</button></div></div>
+<section id="intro"><div id="word"><i>✦</i> Roy <span>&amp;</span> Eddy <i>✦</i></div><div id="question">누구의 등에 올라탈까?</div>
+<div class="choice"><button id="roy"><svg><use href="#paw"/></svg>로이 <span>햇살 골목</span></button><button id="eddy"><svg><use href="#paw"/></svg>에디 <span>물빛 호수</span></button></div></section>
+<div id="tags"></div>
+<section id="walk" hidden>
+<div id="here"></div>
+<button id="near" class="pill" hidden></button>
+<div id="how"></div>
+<div id="orbit"><button class="pill" id="north" title="시점 초기화" aria-label="시점 초기화"><span id="dial">N</span></button><button class="pill" id="spin" title="한 바퀴 둘러보기" aria-label="한 바퀴 둘러보기" aria-pressed="false">360°</button></div><div id="tools"><button class="pill" id="minus" aria-label="축소">−</button><button class="pill" id="plus" aria-label="확대">＋</button></div><div class="route" hidden><button class="pill" id="left" aria-label="이전 작품으로">‹</button><div id="zones"></div><button class="pill" id="right" aria-label="다음 작품으로">›</button></div>
+</section>
+<dialog id="mapBox"><header><div>로이와 에디의 마을<small>가고 싶은 곳을 누르면 바로 이동해요.</small></div><button aria-label="지도 닫기" id="mapClose">×</button></header><div id="mapField"></div></dialog><dialog id="modal"><div class="info"><button id="list">목록</button><strong id="title"></strong><div class="row"><button id="prev" aria-label="이전 작품">←</button><button id="next" aria-label="다음 작품">→</button><button id="close">닫기 ✕</button></div></div>
+<div id="scroll"><div id="grid"></div><section id="work"><div id="summary"><img id="cover" alt=""><div><span id="meta" class="tag"></span><h1 id="h1"></h1><p id="note"></p><span id="hint" class="tag"></span></div></div><div id="details"></div><div id="end" class="row"><button class="pill" id="back">돌아가기</button><button class="pill strong" id="more">다음 작품 →</button></div></section>
+<section id="about"><h1>ROYEDY</h1><p>로이와 에디가 사는 마을에 오신 걸 환영해요.<br>로이는 햇살 골목에서, 에디는 물빛 호수에서 출발해요.<br>한 친구의 등에 올라타면 다른 친구가 따라와요.</p><p>여섯 곳의 산책길에 그래픽과 타이포그래피, 브랜드 작업을 걸어 두었어요. 마음에 드는 간판을 누르거나 작품 전체에서 골라 보세요. 지도에서 원하는 동네로 바로 갈 수 있어요. 산책하다가 로이와 에디를 톡 눌러 인사해 보세요.</p><p>방향키 또는 WASD로 이동하고 Shift를 누르면 달려요. 마우스로 드래그하거나 Q와 E로 시점을 바꿔 보세요. 왼쪽 아래 360°를 누르면 카메라가 두 친구 주위를 한 바퀴 돌아요. M은 지도, R은 갈아타기, 스페이스는 점프예요. 왼쪽 위 로고를 누르면 처음으로 돌아가요.</p><div class="row"><a class="pill" href="mailto:hugh26@naver.com">이메일 ↗</a><a class="pill" href="https://www.instagram.com/rroedyyy/" target="_blank" rel="noopener noreferrer">Instagram ↗</a></div></section>
+</div></dialog>
+<div id="loading"><div><div id="loadtxt">로이와 에디가 마중 나오는 중…</div><button id="skip" class="pill">작품 먼저 보기</button></div></div>
 
-    <script type="text/babel" src="js/script.js"></script>
-</body>
-</html>
+<script src="./village/lib/three.min.js"></script>
+<script src="./village/src/engine.js?v=32a"></script>
+<script src="./village/src/village.js?v=32a"></script>
+<script src="./village/src/companions.js?v=32a"></script>
+<script src="./village/src/portfolio.js?v=32a"></script>
+<script src="./village/src/island.js?v=32a"></script>
+<script src="./village/src/coat.js?v=32a"></script>
+<script src="./village/src/rider.js?v=32a"></script>
+<script src="./village/src/walk.js?v=32a"></script>
+</body></html>
+
