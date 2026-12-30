@@ -10,7 +10,7 @@ function readFrame(name, src) {
   im.src = './village/pets/' + src + '.webp';
   return im.decode()
 }
-const decoded = Promise.all([readFrame('rest', 'stand'), readFrame('hello', 'hello'), readFrame('orbit0', 'orbit0'), readFrame('orbit1', 'orbit1'), readFrame('orbit2', 'orbit2')])
+const decoded = Promise.all([readFrame('rest', 'stand'), readFrame('hello', 'hello'), readFrame('walk0', 'walk0'), readFrame('walk1', 'walk1')])
 
 function resizeStage() {
   const dpr = Math.min(2.15, Math.max(1.5, devicePixelRatio), 3360 / max(innerWidth, innerHeight))

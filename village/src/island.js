@@ -36,7 +36,7 @@ const routes = [
     [-5, -11],
     [.8, -12.8],
     [7, -13.35],
-    [15, -13.35],
+    [18, -13.35],
     [23, -10.8]
   ],
   [
@@ -68,7 +68,7 @@ const routes = [
     [4, 21],
     [7, 15],
     [9, 13],
-    [16, 13],
+    [20, 13],
     [22.6, 13.2]
   ],
   [
@@ -307,6 +307,8 @@ function district(j) {
   let [x, z] = places[j], g = group(terrain, x, 0, z);
   g.rotation.y = turn0
   const local = (u, v) => around(x, z, u, v)
+  // Keep the full bridge width clear past the river on both banks.
+  const plot = (a, b) => around(0, 0, a - x, b - z, -turn0)
   let pts = [
     [-6.16, -1.63],
     [.18, -5.18],
@@ -316,20 +318,30 @@ function district(j) {
   if (j === 2) pts = [
     [-6, -1.8],
     [-.7, -4.83],
-    [5.72, -1.71],
+    plot(8.97, -18.14),
     [-4.56, 5.79]
   ]
-  if (j === 3) pts[0] = [-5.54, -2.46]
+  if (j === 3) {
+    pts[0] = plot(16.9, -7.55)
+    pts[1] = plot(23, -17.9)
+  }
+  if (j === 4) {
+    pts[0] = plot(17.7, 18.4)
+    pts[1] = plot(23.94, 5.76)
+  }
   for (let i = 0; i < 4; i++) display(...local(...pts[i]), 4 * j + i)
   if (j !== 2) {
-    const houseAt = j === 5 ? [6.34, -6.88] : [-1.96, -9.17];
-    house(g, ...houseAt, j === 1, [0, 1, 2, 3, 2, 3][j]);
-    boundary(...local(...houseAt), 3.11, 2.47, turn0 + (houseAt[0] > 0 ? -.22 : .29), 'house')
-    fence(g, -6.19, -5.37, 7);
-    boundary(...local(-6.19, -5.37), 2.02, .15, turn0, 'fence');
-    bush(g, -7.35, -4.19, 1.124)
+    const houseAt = j === 3 ? plot(17.55, -20.25) : j === 4 ? plot(18.17, 6.74) : j === 5 ? [6.34, -6.88] : [-1.96, -9.17];
+    const rotation = j === 4 ? .09 - turn0 : houseAt[0] > 0 ? -.22 : .29
+    house(g, ...houseAt, j === 1, [0, 1, 2, 3, 2, 3][j], rotation);
+    boundary(...local(...houseAt), 3.11, 2.47, turn0 + rotation, 'house')
+    const rail = j === 3 ? plot(17.85, -16.97) : j === 4 ? plot(18.23, 9.60) : [-6.19, -5.37]
+    fence(g, ...rail, 7);
+    boundary(...local(...rail), 2.02, .15, turn0, 'fence');
+    bush(g, rail[0] + (j === 4 ? 1.4 : -1.16), rail[1] + (j === 3 || j === 4 ? .36 : 1.18), 1.124)
   } else {
     for (let i = 0; i < 10; i++) round(g, '#d59f67', -.79, .143, -3.62 - i * .439, 5.22, .176, .429, .05)
+    for (let i = 0; i < 6; i++) round(terrain, caramel, 8.97, .143, -17.28 - i * .4, 4.39, .176, .39, .04)
     for (let i of [-1, 1]) pole(g, tea, -.79 + i * 2.39, .473, -7.43, .128, 1.05)
   }
   if (j === 1) {
@@ -342,7 +354,7 @@ function district(j) {
   }
   if (j === 4) {
     pennants(g, -7.14, [red, butter, mint, milk]);
-    toy(g, -3.776, -3, .806);
+    toy(g, ...plot(23.08, 9.43), .806);
     cushion(g, 3.85, -4.62, 1.03, '#ef9082')
   }
   if (j === 5)
@@ -354,17 +366,18 @@ function district(j) {
       daisy(g, u, h, v, .293, pick([milk, '#ffa285', butter]))
     }
   for (let pt of [
-      [-3.1, -4.033],
-      [6.87, 3.58]
+      j === 3 ? plot(19.87, -9.33) : j === 4 ? plot(20.96, 10.07) : [-3.1, -4.033],
+      j === 2 ? plot(8.1, -10.12) : [6.87, 3.58]
     ]) {
     lamp(g, ...pt);
     obstacle(...local(...pt), .146);
     lightPosts.push(local(...pt))
   }
   for (let s of [-1, 1]) {
-    let [u, v] = local(s * 10.32, -3.58);
+    const site = j === 4 && s < 0 ? plot(20.7, 20.7) : [s * 10.32, -3.58]
+    let [u, v] = local(...site);
     if (!deepWater(u, v)) {
-      tree(g, s * 10.32, -3.58, .946, s > 0 ? 1 : 0);
+      tree(g, ...site, .946, s > 0 ? 1 : 0);
       obstacle(u, v, .328)
     }
   }
@@ -380,7 +393,7 @@ function district(j) {
   if (j !== 2) {
     cushion(g, 3.41, -3.223, .978, j % 2 ? '#fa907f' : '#ffbc49');
     toy(g, 3.91, 3.34, .459);
-    bone(g, -3.723, -.0 + .373, -2.039, .748)
+    bone(g, j === 4 ? 2.93 : -3.723, .373, -2.039, .748)
   }
 }
 
@@ -406,6 +419,7 @@ function buildIsland() {
   for (let i = 0; i < 1140; i++) {
     let x = range(-42, 42),
       z = range(-39, 39)
+    if (bends.some(([b]) => abs(z - b) < 2.85 && abs(x - river(b)) < 7.85)) continue
     if (!inland(x, z) || deepWater(x, z) || distanceRoad(x, z) || obstacles.some(([a, b, r]) => dot2(a - x, b - z) < r + 1.35)) continue
     let r = range(.552, 1.12)
     if (i < 174) {
@@ -438,7 +452,8 @@ function buildIsland() {
 
 function surface(x, z) {
   for (let [b] of bends) {
-    if (abs(z - b) <= 1.96 && abs(x - river(b)) < 3.81) return .253 + .238 * cos((x - river(b)) * .42)
+    const along = abs(x - river(b))
+    if (abs(z - b) <= 1.96 && along < 4.18) return mix(.253 + .238 * cos(along * .42), .049, smooth(3.54, 4.18, along))
   }
   return .049
 }

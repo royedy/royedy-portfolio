@@ -145,16 +145,16 @@ function projectPets(dt) {
   friends.forEach(d => placeDog(d, dt))
   paintAngles(dt);
   pairMap.needsUpdate = true
-  const kh = 1 / max(.59, cos(pitch))
 
   function stand(m, x, z, len, lift, lean = 0) {
-    const h = surface(x, z),
-      k = len * halfSpan * 2
-    m.position.set(x, h + len * kh * (lift - .099), z)
-    m.scale.set(k, k * kh, 1)
-    m.rotation.order = 'YXZ';
-    m.rotation.y = yaw;
-    m.rotation.z = -lean
+    // Keep the rendered tile parallel to the screen, anchored at the paws.
+    const k = len * halfSpan * 2
+    m.scale.set(k, k, 1)
+    m.quaternion.copy(cam.quaternion)
+    m.position.set(x, surface(x, z) + len * .567, z)
+    m.translateY(len * (lift * .83 - .067) * cos(pitch))
+    m.rotateZ(-lean)
+    m.translateY(-len * .68) // pivot about the center of the coat
   }
   for (const d of friends) {
     let len = d.id ? 2.31 : 2.845
@@ -162,9 +162,9 @@ function projectPets(dt) {
     for (let j = 0; j < 2; j++) {
       let f = d.contacts[j]
       f.position.set(d.u, surface(d.u, d.v) + .02 + j * .004, d.v)
-      f.scale.set(len * (j ? .81 : 1.27), len * (j ? .27 : .64), 1);
+      f.scale.set(len * (j ? .81 : 1.27), len * (j ? .27 + .24 * sin(pitchView()) : .64 + .23 * sin(pitchView())), 1);
       f.rotation.order = 'YXZ';
-      f.rotation.y = yaw
+      f.rotation.y = yaw + sin(pitchView()) * (d.angle - PI * .5)
       f.material.opacity = clamp((j ? .65 : .84) - d.lift * 1.39, 0, 1)
     }
   }

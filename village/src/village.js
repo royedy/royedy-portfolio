@@ -196,9 +196,9 @@ function tree(...p) {
   orchard(...p)
 }
 
-function house(p, x, z, book = false, style = 0) {
+function house(p, x, z, book = false, style = 0, rotation = x > 0 ? -.22 : .29) {
   let h = group(p, x, .04, z);
-  h.rotation.y = x > 0 ? -.22 : .29
+  h.rotation.y = rotation
   const roof = [red, '#00af92', '#ff9412', '#ff254f'][style],
     wall = [milk, '#ffdd9e', '#ffebd9', '#fdf4ca'][style]
   round(h, wall, 0, 1.86, 0, 5.93, 3.71, 4.22, .29)

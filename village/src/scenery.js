@@ -336,8 +336,10 @@ function buildScenery() {
       const a = k % 2 ? -1 : 1,
         u = a * (6.94 + range(.0, 1.01)),
         v = range(1.98, 5.52)
-      if (deepWater(...around(x, z, u, v))) continue
+      const [east, south] = around(x, z, u, v)
+      if (deepWater(east, south)) continue
       const r = range(.2, .43)
+      if (bends.some(([b]) => abs(b - south) < 2.35 && abs(east - river(b)) < 6.4)) continue
       sphere(g, k % 3 ? '#4eb84a' : '#86d72e', u, .182, v, r * 1.48, r, r, 10)
       daisy(g, u, r + .195, v, .206, pick([milk, butter, '#ff729a']))
     }

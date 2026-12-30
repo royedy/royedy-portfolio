@@ -388,7 +388,7 @@ function placeDog(d, dt) {
   let px = innerHeight / (2 * (-v.clone().applyMatrix4(cam.matrixWorldInverse).z) * Math.tan(cam.fov * PI / 360))
   v.project(cam);
   d.x = (1 + v.x) * innerWidth * .5;
-  d.y = (1 - v.y) * innerHeight * .5
+  d.y = (1 - v.y) * innerHeight * .5 + px * len * .5 * (1 - cos(pitch))
   d.h = px * len
   d.seatX = -.09 * abs(sin(a))
 }
@@ -446,8 +446,8 @@ $('north').onclick = () => {
   tilt = .688;
   zoomTo = 1
 }
-$('plus').onclick = () => zoomTo = clamp(zoomTo * .833, .56, 1.83)
-$('minus').onclick = () => zoomTo = clamp(zoomTo * 1.2, .56, 1.83)
+$('plus').onclick = () => zoomTo = clamp(zoomTo * .833, .44, 1.83)
+$('minus').onclick = () => zoomTo = clamp(zoomTo * 1.2, .44, 1.83)
 $('spin').onclick = () => {
   $('spin').blur()
   if (orbit) {
@@ -505,7 +505,8 @@ function two() {
   return {
     dist: max(5, dot2(a.x - b.x, a.y - b.y)),
     angle: atan2(a.y - b.y, a.x - b.x),
-    x: (a.x + b.x) * .5
+    x: (a.x + b.x) * .5,
+    y: (a.y + b.y) * .5
   }
 }
 surf.onpointerdown = e => {
@@ -543,7 +544,8 @@ surf.onpointermove = e => {
   if (atHome) return
   if (held.size === 2) {
     let next = two();
-    zoomTo = clamp(zoomTo * pinch.dist / next.dist, .56, 1.83);
+    zoomTo = clamp(zoomTo * pinch.dist / next.dist, .44, 1.83);
+    tilt = clamp(tilt + (next.y - pinch.y) * .003, .435, 1.484);
     az -= diff(next.angle, pinch.angle) + (next.x - pinch.x) * .007;
     pinch = next;
     handMove = time
@@ -556,7 +558,7 @@ surf.onpointermove = e => {
       ctrlZ = clamp((y - h.oy) / 49, -1, 1)
     } else {
       az -= dx * TAU / max(662, innerWidth);
-      tilt = clamp(tilt + dy * .003, .435, 1.18);
+      tilt = clamp(tilt + dy * .003, .435, 1.484);
       handMove = time
     }
   }
@@ -574,7 +576,7 @@ surf.onpointerleave = () => {
 surf.onwheel = e => {
   if (atHome || e.ctrlKey) return;
   e.preventDefault();
-  zoomTo = clamp(zoomTo * exp(clamp(e.deltaY, -230, 230) * .0013), .56, 1.83)
+  zoomTo = clamp(zoomTo * exp(clamp(e.deltaY, -230, 230) * .0013), .44, 1.83)
 }
 window.onkeydown = e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return
@@ -688,8 +690,8 @@ async function start() {
       b.decor.visible = false;
       paintings[b.i].stand.visible = false
     }
-    await decoded;
-    initCoats();
+    const [, flows] = await Promise.all([decoded, motionFields]);
+    initCoats(flows);
     buildIsland();
     optimizeScenery();
     stagePets();
